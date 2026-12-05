@@ -1,0 +1,57 @@
+/* eLABorate design system: tokens, reset, typography and the utilities every page uses.
+   Layout per page: styles/base.css (this file) -> styles/shell.css (top bar, nav, <main>) -> styles/components.css
+   (cards, buttons, tables, modals...) -> src/pages/<Page>.css for rules that belong to one page only. */
+:root {
+  --bg: #eef1f5; --surface: #ffffff; --surface-2: #f6f8fb; --text: #18222e; --muted: #536173; --line: #dbe1e9; --line-strong: #c4ccd8;
+  --accent: #1f4fd8; --accent-hover: #173fb0; --accent-text: #ffffff; --accent-soft: #e6edfc; --focus: #1f4fd8;
+  --ok: #176a39; --ok-bg: #e4f4ea; --ok-solid: #2aa05f;
+  --warn: #7a5200; --warn-bg: #fff2c4; --warn-solid: #e5ad06;
+  --bad: #a8261b; --bad-bg: #fde6e3; --bad-solid: #d8372b;
+  /* "in flight" (under repair, assigned, in progress) is teal, not blue: blue is the app's interactive colour */
+  --info: #0b5e70; --info-bg: #ddf1f5; --info-solid: #0f7d92;
+  --gray: #4a5565; --gray-bg: #e8ebf0; --gray-solid: #8591a3;
+  --overlay: rgba(15, 23, 34, .5); --shadow: 0 1px 2px rgba(16, 24, 40, .06); --shadow-modal: 0 12px 40px rgba(16, 24, 40, .25);
+  --radius: 8px; --r-sm: 6px; --r-lg: 10px; --r-xl: 14px;   /* radius scale: controls, cards, overlays, hero */
+  --control: 38px; --control-sm: 32px;                       /* the one control height used by buttons and fields */
+  --pad: clamp(14px, 2.2vw, 32px);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #0d131a; --surface: #151d27; --surface-2: #1a2430; --text: #e5ebf2; --muted: #9aa9bb; --line: #263341; --line-strong: #344556;
+  --accent: #6b9cff; --accent-hover: #8bb2ff; --accent-text: #08111f; --accent-soft: #1b2a45; --focus: #8bb2ff;
+  --ok: #7bd9a0; --ok-bg: #11291c; --ok-solid: #3cc47a;
+  --warn: #f3cf62; --warn-bg: #2d2509; --warn-solid: #f0c024;
+  --bad: #ff9d94; --bad-bg: #351513; --bad-solid: #ff5f52;
+  --info: #7fd7e8; --info-bg: #0c2831; --info-solid: #36b3cc;
+  --gray: #b5c0cf; --gray-bg: #242e3a; --gray-solid: #7d8a9c;
+  --overlay: rgba(2, 6, 12, .62); --shadow: none; --shadow-modal: 0 12px 40px rgba(0, 0, 0, .55); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }   /* keep a focused or linked element clear of the sticky header */
+html, body { margin: 0; min-height: 100vh; }
+body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); }
+/* Taps respond immediately and never show the grey flash; :focus-visible and :active carry the feedback instead */
+a, button, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#root { width: 100%; min-height: 100vh; display: flex; flex-direction: column; transition: filter .15s; }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .4em; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; margin-top: 1rem; }
+h1, h2, h3 { text-wrap: balance; }
+.h1-sub { font-size: .9rem; font-weight: 500; }
+a { color: var(--accent); } p { margin: .4em 0; } code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 8px; top: -60px; background: var(--accent); color: var(--accent-text); padding: 8px 12px; border-radius: 6px; z-index: 300; } .skip:focus { top: 8px; }
+.muted { color: var(--muted); } .small { font-size: .85rem; } .error { color: var(--bad); } .mt { margin-top: 1rem; }
+.icon { flex: none; vertical-align: middle; }
+.row { display: flex; gap: 8px; align-items: center; } .wrap { flex-wrap: wrap; } .between { justify-content: space-between; }
+.stack > * + * { margin-top: 14px; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Light/dark switch: colours ease for ~250 ms while the class is on <html> (nothing transitions the rest of the time) */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-switch, html.theme-switch *, html.theme-switch *::before, html.theme-switch *::after {
+    transition: background-color .25s ease, border-color .25s ease, color .25s ease, fill .25s ease, stroke .25s ease, box-shadow .25s ease !important;
+  }
+}

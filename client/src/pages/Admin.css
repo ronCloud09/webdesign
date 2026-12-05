@@ -1,0 +1,29 @@
+/* Administration: the section tabs (Equipment, Rooms and layout, Technicians, Data export) and the bits of layout
+   each tab needs. Cards, tables and buttons themselves come from styles/components.css. */
+
+/* Section tabs: a segmented bar, like the floor picker, instead of an underlined strip with empty space beside it */
+.tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.tab { background: none; border: 0; border-radius: var(--r-sm); padding: 8px 16px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--text); background: var(--surface-2); }
+.tab[aria-selected='true'] { color: var(--accent); background: var(--accent-soft); }
+/* Phones: all four sections stay visible (two rows) instead of hiding behind a sideways scroll */
+@media (max-width: 600px) { .tabs { width: 100%; flex-wrap: wrap; overflow: visible; } .tab { flex: 1 1 40%; } }
+
+/* Equipment: scope + room picker + filters in one card, with the filters on their own line under a rule */
+.admin-toolbar { display: grid; gap: 12px; }
+.admin-toolbar > .row { gap: 8px 16px; }
+.admin-filters { grid-template-columns: minmax(0, 1fr) 200px; padding-top: 12px; border-top: 1px solid var(--line); }
+.filters.admin-filters .wide { grid-column: auto; }
+@media (max-width: 700px) { .admin-filters { grid-template-columns: minmax(0, 1fr); } }
+
+/* Technicians: the three fields share one line, the button sits at the end of the next one */
+.admin-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .admin-form { grid-template-columns: minmax(0, 1fr); } }
+.admin-form-foot { margin-top: 2px; }
+
+/* Data export: one row per file, with what it contains and the download on the right */
+.export-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.export-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.export-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.export-list li > div { display: flex; flex-direction: column; min-width: 0; }
+.export-list small { overflow-wrap: anywhere; }

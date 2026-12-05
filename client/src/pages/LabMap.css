@@ -1,0 +1,52 @@
+/* Lab Map: the legend bar, the card that holds the plan, and the 2D floor plan itself. */
+
+/* Two columns: the plan takes the content area, the rail holds where you are and what the colours mean */
+.map-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.map-rail { display: grid; gap: 14px; position: sticky; top: 76px; }
+.map-rail .card { margin: 0; }
+/* In the narrow rail the selector stacks its labels above full-width controls */
+.map-rail .roomsel-label { width: 100%; }
+.map-rail .seg { width: 100%; } .map-rail .seg-btn { flex: 1 1 0; padding: 8px 4px; font-size: .85rem; text-align: center; }
+/* Status counts read as a list with the figure on the right, the way the dashboard does it */
+.map-rail .legend { display: flex; flex-direction: column; gap: 0; }
+.map-rail .legend-item { justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.map-rail .legend-item:last-child { border-bottom: 0; }
+.map-rail .legend-item b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.map-rail .map-filter { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.map-rail .map-filter input { margin-top: 3px; }
+.map-rail .map-filter span { line-height: 1.45; }
+@media (max-width: 1100px) { .map-wrap { grid-template-columns: minmax(0, 1fr); } .map-rail { order: -1; position: static; } }
+.legend { display: flex; gap: 10px 16px; flex-wrap: wrap; } .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.plan-card { overflow: auto; padding: 10px; transition: opacity .15s ease; }
+.plan-card.is-loading { opacity: .55; pointer-events: none; }   /* the next room is loading: no clicks on the old plan */
+/* The plan area keeps its height while the next room loads, and the new plan fades in instead of snapping */
+.plan-stage { min-height: 340px; }
+.plan-svg { display: block; width: 100%; max-width: 1400px; height: auto; margin: 0 auto; animation: planIn .2s ease-out both; }
+@keyframes planIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+/* Desktops: size the plan by the window height too, so all 35 PCs (and the fixtures) are on screen without scrolling.
+   The plan is 900 x 680, so capping its width caps its height as well. */
+@media (min-width: 1101px) {
+  .plan-svg { max-width: min(1400px, calc((100vh - 200px) * 1.3235)); max-width: min(1400px, calc((100dvh - 200px) * 1.3235)); }
+}
+
+/* ---------- Drawing ---------- */
+.plan-table { fill: var(--bg); stroke: var(--line-strong); stroke-width: 2; }
+.plan-wall { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 3; } .door-gap { fill: var(--surface-2); stroke: none !important; }
+.plan-furn rect, .plan-furn path { stroke: var(--muted); stroke-width: 1.6; fill: none; } .plan-furn rect { fill: var(--surface); }
+.plan-note { fill: var(--muted); font-size: 12px; stroke: none !important; }
+.actions-row { margin-top: 10px; }
+
+/* ---------- Workstations, air conditioners, fans ---------- */
+.pc { cursor: pointer; outline: none; } .pc-bg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.pc-line, .pc-line * { stroke: var(--muted); stroke-width: 1.6; fill: none; } .fan-hub, .fan-blade { fill: var(--surface-2) !important; }
+.pc-label { fill: var(--text); font-size: 14px; font-weight: 700; } .pc-label.sm { font-size: 12px; }
+.pc:hover .pc-bg { stroke: var(--accent); } .pc:focus-visible .pc-bg { stroke: var(--focus); stroke-width: 4; }
+.pc.empty .pc-bg { stroke-dasharray: 6 4; }
+/* Status colours come from the shared .st-* tokens (styles/components.css), so the plan matches the badges exactly */
+.pc:is(.st-working, .st-needs-attention, .st-broken, .st-under-repair, .st-replaced) .pc-bg { fill: var(--status-fill); stroke: var(--status); }
+.pc-mark circle { fill: var(--status); }
+.pc-mark text { fill: var(--status-ink); font-size: 11px; font-weight: 800; }
+.pc.dim { opacity: .3; }
+
+/* ---------- Phones: the plan keeps a readable size and scrolls sideways ---------- */
+@media (max-width: 640px) { .plan-card { padding: 6px; } .plan-svg { min-width: 560px; } }

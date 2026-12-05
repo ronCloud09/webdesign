@@ -1,0 +1,61 @@
+/* Dashboard (Home): stat tiles, the reports chart panel and the two summary cards beside it. */
+
+/* ---------- Stat tiles ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+main > .stats { margin-top: 14px; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius); text-decoration: none; color: var(--text); }
+/* Hovering outlines the tile without repainting its severity stripe */
+.stat:hover { border-color: var(--accent); border-left-color: var(--tone, var(--accent)); } .stat strong { font-size: 1.7rem; line-height: 1.1; } .stat span { color: var(--muted); font-size: .85rem; }
+.stat strong { font-variant-numeric: tabular-nums; }
+/* Severity of the figure behind each tile: in flight, urgent, waiting */
+.stat.tone-accent { --tone: var(--accent); } .stat.tone-warn { --tone: var(--warn-solid); } .stat.tone-bad { --tone: var(--bad-solid); }
+
+/* ---------- Status distribution bars ---------- */
+/* Each status row is a link to that filtered list; the bar shows its share of the fleet */
+.bar { display: grid; grid-template-columns: 120px 1fr 34px; gap: 8px; align-items: center; margin: 2px -8px; padding: 6px 8px; border-radius: var(--r-sm); color: inherit; font-size: .88rem; text-decoration: none; }
+.bar:hover { background: var(--surface-2); }
+.bar > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar > div { background: var(--surface-2); border-radius: 4px; height: 10px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--status); } .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Layout: one large panel with the two summary panels stacked beside it ---------- */
+.home { display: flex; flex-direction: column; gap: 12px; } .home .page-head { margin-bottom: 0; }
+.dash { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.dash-side { display: grid; gap: 14px; } .dash .card, .dash-side .card { margin: 0; }
+.dash .trend { max-height: 300px; } .range-pick .select-wrap { width: auto; } .range-pick .select-trigger { width: auto; min-width: 118px; }
+/* The tall panel matches the height of the two summary panels beside it, with its chart centred in the space */
+.dash-main { display: flex; flex-direction: column; }
+/* the period dropdown must not push the card title out of line with the panels beside it */
+.dash-main > .row { align-items: flex-start; }
+.dash-main .trend-fig { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; margin-bottom: 0; }
+.home .stats { gap: 10px; } .home .stat { padding: 10px 14px; } .home .stat strong { font-size: 1.5rem; }
+@media (max-width: 1000px) { .dash { grid-template-columns: minmax(0, 1fr); } }
+/* Label and value on one line, so the numbers line up in a column */
+.kv.lines { gap: 0 24px; align-content: start; margin: 6px 0 0; }
+.kv.lines.one { grid-template-columns: minmax(0, 1fr); }   /* a short list reads as one column, without an orphaned cell */
+.kv.lines > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.kv.lines dt { font-size: .82rem; } .kv.lines dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Bottom lists: what to act on, and which rooms carry the problems ---------- */
+.dash-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dash-lists > .card { margin: 0; }
+@media (max-width: 1000px) { .dash-lists { grid-template-columns: minmax(0, 1fr); } }
+.rows { list-style: none; margin: 8px 0 0; padding: 0; }
+.rows > li { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.rows > li:last-child { border-bottom: 0; }
+.row-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.35; }
+.row-main span { overflow-wrap: anywhere; }
+.dash-lists h2 { margin-bottom: 2px; }
+@media (max-width: 640px) { .rows > li { flex-direction: column; align-items: flex-start; } }   /* badges sit under every row, not beside some and below others */
+
+/* ---------- Trend chart (reports over time) ---------- */
+.trend-fig { margin: 8px 0 0; } .trend-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: .88rem; margin-bottom: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; } .sw.rep, .bar-rep { background: var(--accent); fill: var(--accent); } .sw.res, .bar-res { background: var(--ok-solid); fill: var(--ok-solid); }
+.trend { width: 100%; height: auto; max-height: 300px; } .grid-line { stroke: var(--line); stroke-width: 1; } .axis { fill: var(--muted); font-size: 11px; } .trend .axis { font-variant-numeric: tabular-nums; }
+.trend .hit { fill: transparent; } .trend g:hover > .hit { fill: var(--surface-2); }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home .stat strong { font-size: 1.3rem; }
+}
+/* Two tiles per row is kept down to the smallest phones: four full-width tiles would push the chart below the fold. */

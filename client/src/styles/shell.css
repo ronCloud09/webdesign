@@ -1,0 +1,72 @@
+/* App shell, shown on every page: top bar, primary navigation, the <main> area and its page transition,
+   and the account menu where the theme switch and log out live. */
+
+/* ---------- Top bar ---------- */
+/* The bar and the page below use the same side padding, so their edges line up at every width */
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 10px var(--pad); background: var(--surface); border-bottom: 1px solid var(--line); }
+/* Brand lockup: mark and wordmark sit on one baseline as a single unit. The descriptor lives on the sign-in screen
+   and in the page title, so the header keeps a short, confident name instead of two lines of unequal width. */
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); white-space: nowrap; flex: none; }
+.logo { display: block; flex: none; }
+.brand-name { font-size: 1.18rem; font-weight: 700; line-height: 1; letter-spacing: -.015em; }
+/* The links sit in a fixed cluster beside the brand, with the account block on the far right. They keep their position
+   as the window grows, so a destination is always where the user last found it. When there is not enough room they scroll. */
+.nav { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; margin-inline-start: 8px; overflow-x: auto; scrollbar-width: none; }
+.nav a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--r-sm); color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.nav a.active { color: var(--accent); background: var(--accent-soft); }   /* one active signal: the tinted pill, no second underline */
+.account { display: flex; align-items: center; gap: 10px; white-space: nowrap; flex: none; margin-left: auto; }
+.who { display: inline-flex; align-items: center; gap: 8px; } .who span { display: flex; flex-direction: column; line-height: 1.15; } .who small { color: var(--muted); text-transform: capitalize; font-size: .75rem; }
+.sys { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); } .sys i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-solid); } .sys.off i { background: var(--bad-solid); }
+@media (max-width: 1100px) { .sys { display: none; } }
+@media (max-width: 900px) {
+  /* The links move to their own row: centred while they fit, and left-anchored (still scrollable) once they would overflow */
+  .nav { order: 3; flex-basis: 100%; margin-inline-start: 0; }
+  .who span { display: none; }
+}
+
+/* ---------- Page area ---------- */
+/* The app is a working tool: the content fills the window edge to edge (minus the side padding) instead of being boxed on large monitors */
+main { flex: 1; width: 100%; padding: 20px var(--pad) 48px; }
+/* Page transition: a short fade-and-rise when a route mounts (the key on <main> restarts it). Disabled by prefers-reduced-motion. */
+main.page-enter { animation: pageIn .18s ease-out both; }
+main:focus { outline: none; } main:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.page-head h1 { margin: 0; } .crumbs, .page-head .scope-note { margin: 2px 0 0; }   /* one subtitle baseline on every page */
+main > * + * { margin-top: 14px; }
+.page-head + * { margin-top: 0; }
+
+/* ---------- User menu (log out and theme live here) ---------- */
+.usermenu { position: relative; }
+.who-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; background: transparent; border: 1px solid transparent; border-radius: 999px; color: var(--text); font: inherit; cursor: pointer; }
+.who-btn:hover, .who-btn[aria-expanded='true'] { background: var(--surface-2); border-color: var(--line); }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; z-index: 60; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-modal); padding: 6px; }
+.menu-head { display: flex; flex-direction: column; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; overflow-wrap: anywhere; } .menu-head small { color: var(--muted); }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; background: none; border: 0; border-radius: 6px; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+.menu-item:hover { background: var(--surface-2); } .menu-item.danger { color: var(--bad); }
+@media (max-width: 900px) { .menu { right: -8px; } .who-btn .who { display: none; } }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  :root { --pad: 12px; }
+  h1 { font-size: 1.28rem; }
+  main { padding: 14px var(--pad) 32px; }
+  .topbar { gap: 8px 10px; padding: 8px 12px; }
+  .brand .logo { width: 26px; height: 26px; }
+  .sys { display: none; }
+}
+@media (max-width: 420px) { .page-head { gap: 8px; } }
+
+/* ---------- Phones and small tablets: the primary navigation is a bottom tab bar ----------
+   Thumb-reachable tabs, one per destination, with the page content padded clear of the bar. */
+@media (max-width: 720px) {
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); overflow: visible; }
+  .nav a { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; font-size: .7rem; border-radius: var(--r-sm); }
+  .nav a svg { width: 20px; height: 20px; }
+  .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }   /* nothing hides under the bar */
+  .toasts { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
