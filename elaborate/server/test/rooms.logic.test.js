@@ -12,6 +12,8 @@ Module._load = function (req, ...r) { return req === 'mongoose' ? mongooseStub :
 const C = require('../config/constants');
 const Layout = require('../models/Layout'), Equipment = require('../models/Equipment');
 Layout.findOne = async q => store.layouts[q.room] || null;
+// Existing records used by the placement rules: only same room + workstation matters here
+Equipment.findOne = async q => (store.pcs || []).find(p => p.room === q.room && p.workstation === q.workstation && p._id !== q._id?.$ne) || null;
 Equipment.bulkWrite = async ops => { store.bulk.push(...ops); return { upsertedCount: ops.length }; };
 Equipment.find = q => { store.find.push(q); return { distinct: async () => ['id1', 'id2'] }; };
 const rooms = require('../services/rooms'), Q = require('../services/queries');
@@ -33,7 +35,9 @@ test('provisioning every room yields 840 uniquely tagged PCs named PC 1-35', asy
   assert.equal(new Set(tags).size, tags.length, 'asset tags must be unique');
   const pcs = docs.filter(d => d.update.$setOnInsert.type === 'Desktop PC');
   assert.equal(pcs.length, 840);
-  assert.equal(docs.length, 24 * (35 + 2));
+  const shared = C.SHARED_DEFAULTS.reduce((n, [, , count]) => n + (count || 1), 0);   // projector + two air conditioners
+  assert.equal(shared, 3);
+  assert.equal(docs.length, 24 * (35 + shared));
   assert.ok(docs.every(d => d.upsert === true && Object.keys(d.update).join() === '$setOnInsert'), 'only $setOnInsert upserts: re-running never overwrites');
   const find = (room, n) => pcs.map(d => d.update.$setOnInsert).find(x => x.room === room && x.workstation === n);
   assert.equal(find('CCL102', 1).assetTag, 'CCL102-PC01'); assert.equal(find('CCL102', 1).name, 'PC 1');
@@ -57,6 +61,21 @@ test('workstation validation', async () => {
   assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 15 }), { room: 'CCL102', workstation: 15, row: 3, seat: 1 });
   store.layouts.CCL102.positions = [{ number: 15, row: 1, col: 7 }];
   assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 15 }), { room: 'CCL102', workstation: 15, row: 1, seat: 7 }, 'custom positions override the grid');
+});
+
+test('placement rules: desktops only at a PC, wall fixtures only shared, never two desktops on one PC', async () => {
+  layoutFor('CCL102'); store.pcs = [];
+  assert.match(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 0, type: 'Desktop PC' }).catch(e => e.message), /must be assigned to a workstation/);
+  assert.match(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 3, type: 'Air Conditioner' }).catch(e => e.message), /mounted in the room/);
+  assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 0, type: 'Electric Fan' }), { room: 'CCL102', workstation: 0 });
+  assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 0, type: 'Monitor' }), { room: 'CCL102', workstation: 0 }, 'other equipment may be shared');
+  assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 3, type: 'Monitor' }), { room: 'CCL102', workstation: 3, row: 1, seat: 3 });
+  assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 7, type: 'Desktop PC' }), { room: 'CCL102', workstation: 7, row: 1, seat: 7 });
+  store.pcs = [{ room: 'CCL102', workstation: 7, type: 'Desktop PC', assetTag: 'CCL102-PC07', _id: 'pc7' }];
+  const err = await rooms.resolveWorkstation({ room: 'CCL102', workstation: 7, type: 'Desktop PC' }).catch(e => e);
+  assert.equal(err.status, 409);
+  assert.match(err.message, /already has CCL102-PC07/);
+  assert.deepEqual(await rooms.resolveWorkstation({ room: 'CCL102', workstation: 7, type: 'Desktop PC' }, { _id: 'pc7' }), { room: 'CCL102', workstation: 7, row: 1, seat: 7 }, 'a record may keep its own PC');
 });
 
 test('equipment filters: room, floor, PC search', () => {
@@ -93,11 +112,12 @@ test('every room gets 4 uniquely tagged electric fans, idempotently', async () =
   assert.deepEqual(tags.slice(0, 4), ['CCL101-FAN01', 'CCL101-FAN02', 'CCL101-FAN03', 'CCL101-FAN04']);
 });
 
-test('pcs:false creates only shared fixtures, and no printers / routers / switches / UPS are provisioned', async () => {
+test('pcs:false creates only shared fixtures (two air conditioners and a projector), and no printers / routers / switches / UPS', async () => {
   layoutFor('CCL102'); store.bulk.length = 0; await rooms.provisionRoom('CCL102', { pcs: false });
-  const types = store.bulk.map(o => o.updateOne.update.$setOnInsert.type).sort();
-  assert.deepEqual(types, ['Air Conditioner', 'Projector']);
+  const docs = store.bulk.map(o => o.updateOne);
+  assert.deepEqual(docs.map(d => d.update.$setOnInsert.type).sort(), ['Air Conditioner', 'Air Conditioner', 'Projector']);
+  assert.deepEqual(docs.filter(d => d.update.$setOnInsert.type === 'Air Conditioner').map(d => d.filter.assetTag).sort(), ['CCL102-AC01', 'CCL102-AC02']);
 });
 test('placement zones accept corners and walls', () => {
-  ['front-left', 'front-right', 'back-left', 'back-right', 'left-wall', 'right-wall', 'front-wall', 'back-wall'].forEach(z => assert.ok(C.SHARED_ZONES.includes(z), z));
+  ['front-left', 'front-right', 'back-left', 'back-right', 'left-wall', 'left-wall-front', 'left-wall-back', 'right-wall', 'front-wall', 'back-wall'].forEach(z => assert.ok(C.SHARED_ZONES.includes(z), z));
 });

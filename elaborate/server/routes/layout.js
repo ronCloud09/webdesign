@@ -1,7 +1,6 @@
 const router = require('express').Router();
 const Layout = require('../models/Layout'), Equipment = require('../models/Equipment'), Report = require('../models/Report');
 const { auth } = require('../middleware/auth');
-const optionalAuth = require('../middleware/optionalAuth');
 const { STATUSES, ACTIVE, STAFF, SHARED_ZONES } = require('../config/constants');
 const { fail, capacity, provisionRoom, provisionFans } = require('../services/rooms');
 const enc = r => decodeURIComponent(r);
@@ -26,15 +25,15 @@ router.get('/rooms/summary', async (req, res, next) => {
 });
 
 // Everything the floor plan needs for one room, in a single request
-router.get('/:room/map', optionalAuth, async (req, res, next) => {
+router.get('/:room/map', async (req, res, next) => {
   try {
     const room = enc(req.params.room), layout = await Layout.findOne({ room });
     if (!layout) throw fail('Room not found', 404);
     const equipment = await Equipment.find({ room, archived: { $ne: true } }).sort('workstation assetTag');
-    // Active issue summaries: staff see all, students only their own, anonymous visitors none
+    // Active issue summaries: staff see all, students only their own
     const f = { equipmentId: { $in: equipment.map(e => e._id) }, status: { $in: ACTIVE } };
-    if (req.user && !STAFF.includes(req.user.role)) f.reporterId = req.user._id;
-    const reports = req.user ? await Report.find(f).sort('-reportDate').select('refNo equipmentId issueCategory issueType urgency status reportDate').limit(500) : [];
+    if (!STAFF.includes(req.user.role)) f.reporterId = req.user._id;
+    const reports = await Report.find(f).sort('-reportDate').select('refNo equipmentId issueCategory issueType urgency status reportDate').limit(500);
     const issues = {};
     reports.forEach(r => { (issues[r.equipmentId] ||= []).push(r); });
     res.json({ layout, capacity: capacity(layout), equipment, issues });

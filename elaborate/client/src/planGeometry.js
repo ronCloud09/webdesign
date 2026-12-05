@@ -1,26 +1,39 @@
 // Pure geometry for the laboratory floor plan (no React). Front of the room (instructor desk, projector) is at the top.
-//   Row 1: column along the LEFT wall      | walkway |  Rows 2 and 3: two horizontal rows, row 3 behind row 2  | walkway |  Row 4: column along the RIGHT wall
-//   Row 5: horizontal row along the BACK wall.   7 PCs per row = 35 PCs (PC 1-7 is row 1, PC 8-14 row 2, ... PC 29-35 row 5).
-export const W = 1090, H = 812, PC_W = 80, PC_H = 62, STATION_COUNT = 35;
-const col = (x, row) => Array.from({ length: 7 }, (_, i) => ({ n: (row - 1) * 7 + i + 1, row, x, y: 170 + i * 72 }));
-const line = (y, row) => Array.from({ length: 7 }, (_, i) => ({ n: (row - 1) * 7 + i + 1, row, x: 228 + i * 90, y }));
-export const PC_SLOTS = [...col(48, 1), ...line(262, 2), ...line(344, 3), ...col(948, 4), ...line(700, 5)];
-export const ROW_LABELS = [{ t: 'Row 1', x: 48, y: 158 }, { t: 'Row 2', x: 228, y: 254 }, { t: 'Row 3', x: 228, y: 336 }, { t: 'Row 4', x: 948, y: 158 }, { t: 'Row 5', x: 228, y: 692 }];
-export const DESK = { x: 468, y: 165, w: 140, h: 50 };                       // instructor desk, just ahead of rows 2 and 3
+// The room is drawn LANDSCAPE and follows the real laboratory: a long table down the LEFT wall (PC 1-7), the pair of MIDDLE tables
+// (PC 8-14 and PC 15-21), a long table down the RIGHT wall (PC 22-28) and the BACK table along the bottom (PC 29-35).
+export const W = 900, H = 680, PC_W = 66, PC_H = 50, STATION_COUNT = 35;
+const col = (x, row) => Array.from({ length: 7 }, (_, i) => ({ n: (row - 1) * 7 + i + 1, row, x, y: 106 + i * 68 }));
+const line = (y, row) => Array.from({ length: 7 }, (_, i) => ({ n: (row - 1) * 7 + i + 1, row, x: 141 + i * 92, y }));
+export const PC_SLOTS = [...col(44, 1), ...col(375, 2), ...col(479, 3), ...col(794, 4), ...line(592, 5)];
+export const ROW_LABELS = [{ t: 'Row 1', x: 44, y: 90 }, { t: 'Row 2', x: 375, y: 90 }, { t: 'Row 3', x: 479, y: 90 }, { t: 'Row 4', x: 794, y: 90 }, { t: 'Row 5', x: 141, y: 584 }];
+export const DESK = { x: 380, y: 18, w: 180, h: 42 };                       // instructor desk, at the front of the room
+
+// The tables the workstations stand on. One row of PCs per table, in the order they are numbered.
+export const TABLES = [
+  { x: 40, y: 96, w: 74, h: 480 },      // row 1: long table along the left wall
+  { x: 371, y: 96, w: 74, h: 480 },     // row 2: first of the middle pair
+  { x: 475, y: 96, w: 74, h: 480 },     // row 3: second of the middle pair
+  { x: 790, y: 96, w: 74, h: 480 },     // row 4: long table along the right wall
+  { x: 130, y: 590, w: 640, h: 52 }     // row 5: the back table
+];
 
 // Places on the wall / in the corners where the admin can put a fixture. o: 'sq' (corner square), 'v' / 'h' (thin strip along a wall)
 export const ZONE_BOX = {
-  'front-left': { x: 14, y: 14, w: 60, h: 60, o: 'sq', dx: 66, dy: 0 }, 'front-right': { x: 1016, y: 14, w: 60, h: 60, o: 'sq', dx: -66, dy: 0 },
-  'back-left': { x: 14, y: 738, w: 60, h: 60, o: 'sq', dx: 66, dy: 0 }, 'back-right': { x: 1016, y: 738, w: 60, h: 60, o: 'sq', dx: -66, dy: 0 },
-  'left-wall': { x: 14, y: 360, w: 28, h: 90, o: 'v', dx: 0, dy: 98 }, 'right-wall': { x: 1048, y: 360, w: 28, h: 90, o: 'v', dx: 0, dy: 98 },
-  'front-wall': { x: 495, y: 14, w: 90, h: 28, o: 'h', dx: 98, dy: 0 }, 'back-wall': { x: 495, y: 772, w: 90, h: 28, o: 'h', dx: 98, dy: 0 }
+  'front-left': { x: 12, y: 12, w: 50, h: 50, o: 'sq', dx: 56, dy: 0 }, 'front-right': { x: 838, y: 12, w: 50, h: 50, o: 'sq', dx: -56, dy: 0 },
+  'back-left': { x: 12, y: 618, w: 50, h: 50, o: 'sq', dx: 56, dy: 0 }, 'back-right': { x: 838, y: 618, w: 50, h: 50, o: 'sq', dx: -56, dy: 0 },
+  'left-wall': { x: 12, y: 300, w: 24, h: 80, o: 'v', dx: 0, dy: 86 }, 'right-wall': { x: 866, y: 300, w: 22, h: 80, o: 'v', dx: 0, dy: 86 },
+  // the two air conditioners hang on the left wall, one facing each of the two doors
+  'left-wall-front': { x: 12, y: 36, w: 24, h: 80, o: 'v', dx: 0, dy: 92 }, 'left-wall-back': { x: 12, y: 556, w: 24, h: 80, o: 'v', dx: 0, dy: 92 },
+  'front-wall': { x: 405, y: 12, w: 80, h: 22, o: 'h', dx: 84, dy: 0 }, 'back-wall': { x: 405, y: 646, w: 80, h: 22, o: 'h', dx: 84, dy: 0 }
 };
 const FAN = (n, x, y) => ({ id: 'fan' + n, placeKey: `Electric Fan ${n}`, type: 'Electric Fan', n, label: `Fan ${n}`, title: `Electric fan ${n}`, spot: { x, y, w: 56, h: 56, o: 'sq' } });
-// The four electric fans stand in the walkways between the rows, at the corners of a rectangle
+// The four electric fans stand in the walkways between the tables
+const AC = (n, zone) => ({ id: 'ac' + n, placeKey: `Air Conditioner ${n}`, type: 'Air Conditioner', n, label: `AC ${n}`, title: `Air conditioner ${n}`, zone });
+// Every room has two air conditioners, both on the left wall: one facing each of the two doors
 export const ITEMS = [
-  { id: 'ac', placeKey: 'Air Conditioner', type: 'Air Conditioner', label: 'AC', title: 'Air conditioner', zone: 'left-wall' },
-  { id: 'projector', placeKey: 'Projector', type: 'Projector', label: 'Projector', title: 'Projector', spot: { x: 640, y: 166, w: 96, h: 48, o: 'h' } },
-  FAN(1, 150, 274), FAN(2, 872, 274), FAN(3, 150, 514), FAN(4, 872, 514)
+  AC(1, 'left-wall-front'), AC(2, 'left-wall-back'),
+  { id: 'projector', placeKey: 'Projector', type: 'Projector', label: 'Projector', title: 'Projector', spot: { x: 690, y: 22, w: 88, h: 40, o: 'h' } },
+  FAN(1, 210, 200), FAN(2, 630, 200), FAN(3, 210, 450), FAN(4, 630, 450)
 ];
 
 // Resolves where every fixture is drawn. `placements` is Layout.sharedPlacements: [{ type: 'Electric Fan 2', zone: 'back-left' }, ...].

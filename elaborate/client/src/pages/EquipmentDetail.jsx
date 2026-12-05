@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { api, fmt, fmtDT, STATUSES, wsName, roomWs } from '../api';
+import { api, fmt, fmtDT, STATUSES, wsName, roomWs, inspectedRecently } from '../api';
 import { useApi, State, StatusBadge, ReportBadge, UrgencyBadge, Confirm, useToast, useBump } from '../ui.jsx';
 import { useAuth, isStaff } from '../auth.jsx';
 import { useRoom } from '../room.jsx';
 import { useReport } from '../report.jsx';
 import EquipmentFormModal from '../components/EquipmentFormModal.jsx';
 import InspectModal from '../components/InspectModal.jsx';
+import Select from '../components/Select.jsx';
 
 function Qr({ equipment }) {
   const [src, setSrc] = useState('');
@@ -30,12 +31,11 @@ function Qr({ equipment }) {
 }
 
 export default function EquipmentDetail() {
-  const { id } = useParams(), { user } = useAuth(), nav = useNavigate(), toast = useToast(), bump = useBump(), R = useRoom(), openReport = useReport(), [sp, setSp] = useSearchParams();
+  const { id } = useParams(), { user } = useAuth(), toast = useToast(), bump = useBump(), R = useRoom(), openReport = useReport();
   const basic = useApi(`/equipment/${id}`), det = useApi(user ? `/equipment/${id}/details` : null);
-  const [status, setStatus] = useState(''), [retire, setRetire] = useState(null), [busy, setBusy] = useState(false), [editing, setEditing] = useState(false), [inspecting, setInspecting] = useState(sp.get('inspect') === '1');
+  const [status, setStatus] = useState(''), [retire, setRetire] = useState(null), [busy, setBusy] = useState(false), [editing, setEditing] = useState(false), [inspecting, setInspecting] = useState(false);
   const eq = det.data?.equipment || basic.data, staff = isStaff(user), admin = user?.role === 'admin';
   useEffect(() => { if (eq) setStatus(eq.status); }, [eq?.status]);
-  useEffect(() => { if (sp.get('inspect')) { const n = new URLSearchParams(sp); n.delete('inspect'); setSp(n, { replace: true }); } }, []);   // old inspection links open the dialog
   const act = async (fn, ok) => { setBusy(true); try { await fn(); toast(ok); bump(); } catch (e) { toast(e.message, 'error'); } setBusy(false); };
   const active = det.data?.reports.filter(r => ['Open', 'Assigned', 'In Progress'].includes(r.status)) || [], past = det.data?.reports.filter(r => !active.includes(r)) || [];
   const hasRoom = eq && R.rooms.some(r => r.room === eq.room);
@@ -45,24 +45,24 @@ export default function EquipmentDetail() {
       <div className="page-head"><div><h1>{wsName(eq)} <span className="muted h1-sub">{eq.assetTag}</span></h1><p className="muted">{roomWs(eq)} · {eq.type}</p></div><StatusBadge status={eq.status} icon /></div>
       {eq.archived && <p className="notice">This equipment is retired. Its history is preserved.</p>}
       <div className="row wrap">
-        {!eq.archived && <button className="btn" onClick={() => openReport(eq._id)}>{user ? 'Report an issue' : 'Log in to report an issue'}</button>}
-        {staff && !eq.archived && <button className="btn secondary" onClick={() => setInspecting(true)}>Start inspection</button>}
-        {hasRoom && <Link className="btn secondary" to="/map" onClick={() => R.setRoom(eq.room)}>View on Lab Map</Link>}
+        {!eq.archived && <button className={staff ? 'btn secondary' : 'btn'} onClick={() => openReport(eq._id)}>Report an issue</button>}
+        {staff && !eq.archived && <button className={'btn' + (inspectedRecently(eq) ? ' secondary' : '')} onClick={() => setInspecting(true)}>{inspectedRecently(eq) ? 'Inspect again' : 'Start inspection'}</button>}
+        {hasRoom && <Link className={'btn' + (staff ? ' secondary' : '')} to="/map" onClick={() => R.setRoom(eq.room)}>{staff ? 'View on Lab Map' : 'Report on the Lab Map'}</Link>}
         {admin && <button className="btn secondary" onClick={() => setEditing(true)}>Edit</button>}
         {admin && !eq.archived && <button className="btn secondary" onClick={() => setRetire({ replaced: false })}>Retire</button>}
       </div>
-      <div className="grid2">
+      <div className="grid-aside">
         <section className="card"><h2>Information</h2>
-          <dl className="kv">{[['Equipment ID', eq._id], ['Asset tag', eq.assetTag], ['Name', wsName(eq)], ['Room', eq.room], ['Floor', eq.floor || '-'], ['Workstation', eq.workstation ? `PC ${eq.workstation}` : 'Shared equipment'], ['Category', eq.type], ['Brand', eq.brand || '-'], ['Model', eq.model || '-'], ['Serial number', eq.serialNumber || '-'], ['Registered', fmt(eq.dateAdded)], ['Last inspection', fmt(eq.lastInspection)], ['Last reported', fmt(eq.lastReported)], ['Remarks', eq.remarks || '-']]
+          <dl className="kv">{[['Asset tag', eq.assetTag], ['Name', wsName(eq)], ['Room', eq.room], ['Floor', eq.floor || '-'], ['Workstation', eq.workstation ? `PC ${eq.workstation}` : 'Shared equipment'], ['Category', eq.type], ['Brand', eq.brand || '-'], ['Model', eq.model || '-'], ['Serial number', eq.serialNumber || '-'], ['Registered', fmt(eq.dateAdded)], ['Last inspection', fmt(eq.lastInspection)], ['Last reported', fmt(eq.lastReported)], ['Remarks', eq.remarks || '-']]
             .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          {admin && !eq.archived && <div className="row wrap mt"><label className="field"><span>Update status</span><select value={status} onChange={e => setStatus(e.target.value)}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></label>
+          {admin && !eq.archived && <div className="row wrap mt"><label className="field"><span>Update status</span><Select value={status} onChange={e => setStatus(e.target.value)}>{STATUSES.map(s => <option key={s}>{s}</option>)}</Select></label>
             <button className="btn" disabled={busy || status === eq.status} onClick={() => act(() => api(`/equipment/${eq._id}`, { method: 'PUT', body: { status } }), 'Status updated')}>Save status</button></div>}
         </section>
         {admin && <Qr equipment={eq} />}
       </div>
       {!user ? <p className="muted"><Link to="/login">Log in</Link> to see reports and history for this equipment.</p> :
         <State loading={det.loading} error={det.error}>{det.data && <>
-          <section className="card"><h2>Active issues ({active.length})</h2>
+          <section className="card"><h2>Open reports ({active.length})</h2>
             <State empty={!active.length && 'No unresolved issues.'}><ul className="list">{active.map(r => <li key={r._id}><b>{r.refNo}</b> {r.issueCategory}: {r.issueType} <UrgencyBadge urgency={r.urgency} /> <ReportBadge status={r.status} /><br /><small className="muted">{r.description} - {fmtDT(r.reportDate)}</small></li>)}</ul></State></section>
           <section className="card"><h2>Previous reports ({past.length})</h2>
             <State empty={!past.length && 'No previous reports.'}><ul className="list">{past.map(r => <li key={r._id}><b>{r.refNo}</b> {r.issueType} <ReportBadge status={r.status} /><br /><small className="muted">{fmtDT(r.reportDate)}{r.resolutionNotes && ` - ${r.resolutionNotes}`}</small></li>)}</ul></State></section>

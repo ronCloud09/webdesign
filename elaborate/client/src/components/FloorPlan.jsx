@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { slug } from '../api';
-import { W, H, PC_W, PC_H, PC_SLOTS, ROW_LABELS, DESK, ZONE_BOX, ITEMS, STATION_COUNT, placeItems } from '../planGeometry.js';
+import { W, H, PC_W, PC_H, PC_SLOTS, ROW_LABELS, DESK, TABLES, ITEMS, STATION_COUNT, placeItems } from '../planGeometry.js';
 
-// Simple top-down plan of one laboratory. Every room has 35 PCs in 5 rows (see planGeometry.js). Fixtures (air conditioner, projector, 4 electric fans)
-// follow the placements chosen in Admin > Rooms. Clicking a PC or a fixture opens it so equipment can be reviewed or entered.
+// Simple top-down plan of one laboratory, drawn landscape like the real room: long tables down the left and right walls, the pair of
+// tables in the middle and the back table. Every room has 35 PCs in 5 rows (see planGeometry.js). Fixtures (air conditioner, projector,
+// 4 electric fans) follow the placements chosen in Admin > Rooms. Clicking a PC or a fixture opens it so equipment can be reviewed or entered.
 export const RANK = { Broken: 4, 'Under Repair': 3, 'Needs Attention': 2, Working: 1, Replaced: 0 };
 export const worst = items => items.reduce((w, e) => (RANK[e.status] > RANK[w] ? e.status : w), items[0]?.status || 'Working');
 export { STATION_COUNT };
@@ -33,9 +34,9 @@ function Station({ s, st, onOpen, dim }) {
       aria-label={`PC ${s.n}, row ${s.row}${st.main ? `, ${st.main.assetTag}, status ${st.status}` : ', no equipment recorded'}. Open`} onClick={open} onKeyDown={key(open)}>
       <title>{`PC ${s.n}: ${st.status || 'no equipment recorded'}`}</title>
       <rect className="pc-bg" width={PC_W} height={PC_H} rx="6" />
-      <g className="pc-line" transform="translate(12 12)"><rect width="22" height="15" rx="2" /><path d="M11 15v5M6 20h10" /></g>
-      <text className="pc-label" x={PC_W / 2} y={PC_H - 12} textAnchor="middle">PC {s.n}</text>
-      {st.status && <g className="pc-mark" transform={`translate(${PC_W - 15} 15)`}><circle r="9" /><text textAnchor="middle" y="4.5">{MARK[st.status]}</text></g>}
+      <g className="pc-line" transform="translate(11 11)"><rect width="20" height="13" rx="2" /><path d="M10 13v4M5 17h10" /></g>
+      <text className="pc-label" x={PC_W / 2} y={PC_H - 10} textAnchor="middle">PC {s.n}</text>
+      {st.status && <g className="pc-mark" transform={`translate(${PC_W - 13} 13)`}><circle r="8" /><text textAnchor="middle" y="4">{MARK[st.status]}</text></g>}
     </g>
   );
 }
@@ -58,20 +59,21 @@ function Unit({ u, onOpen, dim }) {
 }
 
 // Door in the right wall: gap, leaf and swing arc
-const Door = ({ y }) => <g className="plan-furn" aria-hidden="true"><rect className="door-gap" x="1078" y={y} width="10" height="70" /><path d={`M1082 ${y} L1012 ${y}`} /><path d={`M1012 ${y} A70 70 0 0 0 1082 ${y + 70}`} strokeDasharray="4 4" /></g>;
+const Door = ({ y }) => <g className="plan-furn" aria-hidden="true"><rect className="door-gap" x={W - 20} y={y} width="14" height="60" /><path d={`M${W - 14} ${y} L${W - 78} ${y}`} /><path d={`M${W - 78} ${y} A64 64 0 0 0 ${W - 14} ${y + 64}`} strokeDasharray="4 4" /></g>;
 
 export default function FloorPlan({ layout, equipment, onSelect, problemsOnly }) {
   const { stations, units } = useMemo(() => buildStations(equipment), [equipment]);
   const placed = useMemo(() => placeItems(layout.sharedPlacements), [layout.sharedPlacements]);
   const byN = Object.fromEntries(stations.map(s => [s.n, s])), recOf = Object.fromEntries(units.map(u => [u.item.id, u.rec]));
   return (
-    <svg className="plan-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Floor plan of ${layout.room}: 35 workstations in 5 rows, instructor desk, projector, air conditioner and 4 electric fans. Select one to view or add its equipment.`}>
+    <svg className="plan-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Floor plan of ${layout.room}: 35 workstations on a long left table, two middle tables, a long right table and the back table, plus the instructor desk, projector, the two air conditioners on the left wall and 4 electric fans. Select one to view or add its equipment.`}>
       <rect className="plan-wall" x="8" y="8" width={W - 16} height={H - 16} rx="8" />
-      <Door y={96} /><Door y={668} />
+      <g className="plan-tables" aria-hidden="true">{TABLES.map((t, i) => <rect key={i} className="plan-table" x={t.x} y={t.y} width={t.w} height={t.h} rx="6" />)}</g>
+      <Door y={26} /><Door y={592} />
       <g className="plan-furn" aria-hidden="true">
         <rect x={DESK.x} y={DESK.y} width={DESK.w} height={DESK.h} rx="4" /><text className="plan-note" x={DESK.x + DESK.w / 2} y={DESK.y + DESK.h / 2 + 5} textAnchor="middle">Instructor desk</text>
         {ROW_LABELS.map(r => <text key={r.t} className="plan-note" x={r.x} y={r.y}>{r.t}</text>)}
-        <text className="plan-note" x={W / 2} y="456" textAnchor="middle">Front of the room is at the top</text>
+        <text className="plan-note" x="130" y="64">Front of the room is at the top</text>
       </g>
       {PC_SLOTS.map(s => <Station key={s.n} s={s} st={byN[s.n]} onOpen={onSelect} dim={problemsOnly} />)}
       {placed.map(it => <Unit key={it.id} u={{ item: it, rec: recOf[it.id] }} onOpen={onSelect} dim={problemsOnly} />)}

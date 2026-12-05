@@ -20,6 +20,10 @@ export async function download(path, name) {
 export const slug = s => String(s).toLowerCase().replace(/\s+/g, '-');
 export const fmt = d => (d ? new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-');
 export const fmtDT = d => (d ? new Date(d).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-');
+// Mirrors INSPECTION_DAYS in server/config/constants.js: a unit checked inside this window is already inspected, so the quick
+// "start inspection" action is replaced by its result instead of offering the same check again straight away.
+export const INSPECTION_DAYS = 30;
+export const inspectedRecently = e => !!(e?.lastInspection && Date.now() - new Date(e.lastInspection).getTime() < INSPECTION_DAYS * 864e5);
 export const CATEGORIES = ['Desktop PC', 'Monitor', 'Keyboard', 'Mouse', 'Printer', 'Projector', 'Router', 'Network Switch', 'Headset', 'UPS', 'Chair', 'Air Conditioner', 'Electric Fan', 'Other'];
 export const STATUSES = ['Working', 'Needs Attention', 'Broken', 'Under Repair', 'Replaced'];
 export const REPORT_STATUSES = ['Open', 'Assigned', 'In Progress', 'Resolved', 'Closed'];
@@ -48,5 +52,5 @@ export const floorLabel = f => (f === 0 ? 'Other rooms' : `Floor ${f}`);
 export const wsName = e => (e?.workstation ? `PC ${e.workstation}` : e?.name || '');           // visible name; repeats in every room
 export const roomWs = e => (e?.workstation ? `${e.room}, PC ${e.workstation}` : e?.room || '');  // unambiguous label
 // Placement of fixtures on the floor plan (Admin > Rooms). '' = the default position of that item.
-export const ZONES = [['front-left', 'Front-left corner'], ['front-right', 'Front-right corner'], ['back-left', 'Back-left corner'], ['back-right', 'Back-right corner'], ['left-wall', 'Left wall'], ['right-wall', 'Right wall'], ['front-wall', 'Front wall'], ['back-wall', 'Back wall']];
-export const PLACE_ITEMS = [['Air Conditioner', 'Air conditioner', 'Left wall'], ['Projector', 'Projector', 'Beside the instructor desk'], ...[1, 2, 3, 4].map(n => [`Electric Fan ${n}`, `Electric fan ${n}`, 'Between the rows'])];
+export const ZONES = [['front-left', 'Front-left corner'], ['front-right', 'Front-right corner'], ['back-left', 'Back-left corner'], ['back-right', 'Back-right corner'], ['left-wall', 'Left wall'], ['left-wall-front', 'Left wall, facing the front door'], ['left-wall-back', 'Left wall, facing the back door'], ['right-wall', 'Right wall'], ['front-wall', 'Front wall'], ['back-wall', 'Back wall']];
+export const PLACE_ITEMS = [['Air Conditioner 1', 'Air conditioner 1', 'Left wall, front'], ['Air Conditioner 2', 'Air conditioner 2', 'Left wall, back'], ['Projector', 'Projector', 'Beside the instructor desk'], ...[1, 2, 3, 4].map(n => [`Electric Fan ${n}`, `Electric fan ${n}`, 'Between the rows'])];

@@ -45,6 +45,22 @@ export function useFilters() {
   return [values, set, () => setSp({}, { replace: true })];
 }
 
+// The filters that are currently applied, each removable in place, so the list never hides why it is short
+const CHIP_LABEL = {
+  awaiting: 'Awaiting inspection', inspected: 'Recently inspected', never: 'Never inspected',
+  'room workstation': 'Room and workstation', '-dateAdded': 'Newest first', '-lastReported': 'Last reported',
+  active: 'Unresolved only'
+};
+export const chipLabel = (value, prefix = '') => `${prefix}${CHIP_LABEL[value] || value}`;
+export function FilterChips({ items }) {
+  if (!items.length) return null;
+  return <div className="chips-active" aria-label="Filters applied">
+    {items.map(it => <button type="button" key={it.key} className="chip-rem" onClick={it.onRemove} title={`Remove ${it.label.toLowerCase()}`}>
+      <span className="chip-text">{it.label}</span><Icon name="x" size={12} /><span className="sr"> (remove filter)</span>
+    </button>)}
+  </div>;
+}
+
 export function State({ loading, error, empty, children }) {
   if (loading) return <p className="state" role="status">Loading…</p>;
   if (error) return <p className="state error" role="alert">{error}</p>;
@@ -52,14 +68,30 @@ export function State({ loading, error, empty, children }) {
   return children;
 }
 
+// Page numbers to show: the first and last page plus a window around the current one, with null where pages are skipped
+// (at most seven items, e.g. 1 2 3 4 5 … 99 or 1 … 49 50 51 … 99)
+const pageItems = (page, pages) => {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  if (page <= 5) return [1, 2, 3, 4, 5, null, pages];
+  if (page >= pages - 4) return [1, null, pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, null, page - 1, page, page + 1, null, pages];
+};
+
 export function Pager({ page, pages, total, onPage }) {
   return (
     <nav className="pager" aria-label="Pagination">
-      <span className="muted">{total} record{total === 1 ? '' : 's'} · Page {page} of {pages}</span>
-      <span className="row">
-        <button className="btn secondary sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
-        <button className="btn secondary sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button>
-      </span>
+      <button type="button" className="pager-step" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <Icon name="chevron" size={18} className="pager-chev left" />Previous
+      </button>
+      <span className="pager-nums">{pageItems(page, pages).map((n, i) => n === null
+        ? <span key={'gap' + i} className="pager-gap" aria-hidden="true">…</span>
+        : <button type="button" key={n} className={'pager-num' + (n === page ? ' on' : '')} aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)}>
+            {n}<span className="sr"> (page {n})</span>
+          </button>)}</span>
+      <button type="button" className="pager-step" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        Next<Icon name="chevron" size={18} className="pager-chev right" />
+      </button>
+      <span className="sr">{total} record{total === 1 ? '' : 's'}, page {page} of {pages}</span>
     </nav>
   );
 }
@@ -81,7 +113,7 @@ export function Modal({ title, children, footer, onClose, size = 'md', busy = fa
     focusFirst();
     const key = e => {
       if (stack[stack.length - 1] !== me) return;
-      if (e.key === 'Escape') { e.stopPropagation(); if (!ref.current.dataset.busy) closeRef.current?.(); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); if (document.querySelector('.select-pop')) return; if (!ref.current.dataset.busy) closeRef.current?.(); return; }
       if (e.key !== 'Tab') return;
       const f = [...ref.current.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement);
       if (!f.length) { e.preventDefault(); return; }
@@ -131,6 +163,14 @@ export function ToastProvider({ children }) {
       {createPortal(<div className="toasts" aria-live="polite">{list.map(t => <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'} className={'toast ' + t.kind}>{t.message}</div>)}</div>, document.body)}
     </ToastCtx.Provider>
   );
+}
+
+// After a failed submit, move focus to the first field marked aria-invalid so keyboard users land on the problem
+export function useFocusFirstError(errs) {
+  useEffect(() => {
+    if (!errs || !Object.keys(errs).length) return;
+    document.querySelector('.modal [aria-invalid="true"]')?.focus();
+  }, [errs]);
 }
 
 export function Field({ label, error, required, hint, children, className = '' }) {

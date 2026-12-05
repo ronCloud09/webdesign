@@ -4,7 +4,14 @@
 // To add the 24 rooms / 840 PCs to an existing database WITHOUT deleting anything, use:  npm run init:rooms
 require('dotenv').config();
 const mongoose = require('mongoose'), bcrypt = require('bcryptjs');
-const [User, Equipment, Report, Maintenance, Inspection, Layout, Counter] = ['User', 'Equipment', 'Report', 'Maintenance', 'Inspection', 'Layout', 'Counter'].map(m => require('./models/' + m));
+const User = require('./models/User');
+const Equipment = require('./models/Equipment');
+const Report = require('./models/Report');
+const Maintenance = require('./models/Maintenance');
+const Inspection = require('./models/Inspection');
+const Layout = require('./models/Layout');
+const Counter = require('./models/Counter');
+const MODELS = [User, Equipment, Report, Maintenance, Inspection, Layout, Counter];
 const { nextRef, syncStatus } = require('./services/reports');
 const { initializeAllRooms } = require('./services/rooms');
 const { CHECKLISTS } = require('./config/constants');
@@ -15,7 +22,7 @@ const URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/elaborate';
     process.exit(1);
   }
   await mongoose.connect(URI);
-  await Promise.all([User, Equipment, Report, Maintenance, Inspection, Layout, Counter].map(m => m.deleteMany()));
+  await Promise.all(MODELS.map(m => m.deleteMany()));
   await Equipment.syncIndexes(); // make sure the one-PC-per-workstation index exists
   const pw = bcrypt.hashSync('password123', 10);
   const [, tech, tech2, student] = await User.create([

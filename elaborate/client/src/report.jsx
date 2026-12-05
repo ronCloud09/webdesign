@@ -1,9 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api, ISSUE_CATEGORIES, SYMPTOMS, URGENCY, roomWs } from './api';
-import { Field, Modal, StatusBadge, useApi, useBump, useToast } from './ui.jsx';
+import { api, ISSUE_CATEGORIES, SYMPTOMS, URGENCY } from './api';
+import { Icon } from './icons.jsx';
+import { Field, Modal, StatusBadge, useApi, useBump, useFocusFirstError, useToast } from './ui.jsx';
 import { useAuth } from './auth.jsx';
 import { useRoom } from './room.jsx';
+import Select from './components/Select.jsx';
 
 // One report dialog for the whole app. Any page calls openReport(equipmentId?) - it never navigates away from the current page.
 const ReportCtx = createContext(() => {});
@@ -15,7 +17,7 @@ export function ReportProvider({ children }) {
     if (!user) return nav('/login', { state: { from: loc, openReport: equipmentId } });   // log in first, then the dialog opens on the same page
     setTarget({ equipmentId });
   }, [user, loc, nav]);
-  // Returning from the login page (or from the old /reports/new link) with a pending report
+  // Returning from the login page with a report the visitor asked for before signing in
   useEffect(() => {
     if (user && loc.state && loc.state.openReport !== undefined) { setTarget({ equipmentId: loc.state.openReport || '' }); nav(loc.pathname + loc.search, { replace: true, state: null }); }
   }, [user, loc.state]);
@@ -23,12 +25,18 @@ export function ReportProvider({ children }) {
 }
 
 function ReportModal({ equipmentId, onClose }) {
-  const toast = useToast(), bump = useBump(), R = useRoom(), busyRef = useRef(false);
-  const [eqId, setEqId] = useState(equipmentId), [picking, setPicking] = useState(!equipmentId), [pickRoom, setPickRoom] = useState(R.room || R.lastRoom || R.rooms[0]?.room || '');
+  const toast = useToast(), bump = useBump(), R = useRoom(), busyRef = useRef(false), fileInput = useRef();
+  const start = R.rooms.find(r => r.room === (R.room || R.lastRoom)) || R.rooms[0] || null, floors = R.floors.length ? R.floors : [1, 2, 3, 4];
+  const [eqId, setEqId] = useState(equipmentId), [picking, setPicking] = useState(!equipmentId);
+  const [pickFloor, setPickFloor] = useState(start?.floor || floors[0]), [pickRoom, setPickRoom] = useState(start?.room || '');
+  const floorRooms = useMemo(() => R.rooms.filter(r => r.floor === pickFloor), [R.rooms, pickFloor]);
+  // A room is always chosen from the floor above it, so the equipment list never mixes rooms
+  useEffect(() => { if (floorRooms.length && !floorRooms.some(r => r.room === pickRoom)) setPickRoom(floorRooms[0].room); }, [floorRooms]);
   const one = useApi(eqId ? `/equipment/${eqId}` : null), list = useApi(picking && pickRoom ? `/equipment/all?room=${encodeURIComponent(pickRoom)}` : null);
   const blank = { issueCategory: '', issueType: '', urgency: 'Medium', description: '' };
   const [f, setF] = useState(blank), [file, setFile] = useState(null), [preview, setPreview] = useState(''), [errs, setErrs] = useState({}), [busy, setBusy] = useState(false), [fail, setFail] = useState(''), [done, setDone] = useState(null);
   useEffect(() => { if (!file) return setPreview(''); const u = URL.createObjectURL(file); setPreview(u); return () => URL.revokeObjectURL(u); }, [file]);
+  useFocusFirstError(errs);
   const eq = one.data, symptoms = [...(SYMPTOMS[eq?.type] || []), 'Other'];
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const choose = id => { setEqId(id); setF(x => ({ ...x, issueType: '' })); setErrs(x => ({ ...x, equipmentId: '' })); if (id) setPicking(false); };
@@ -63,21 +71,30 @@ function ReportModal({ equipmentId, onClose }) {
         <div className="full">
           {eqId && !picking ? (
             <div className="eq-summary"><div><span className="muted small">Equipment</span>
-              {one.loading ? <p>Loading…</p> : one.error ? <p className="error" role="alert">{one.error}</p> : eq && <p><b>{eq.workstation ? `PC ${eq.workstation}` : eq.name}</b> · {eq.assetTag} · {roomWs(eq)} <StatusBadge status={eq.status} /></p>}</div>
+              {one.loading ? <p>Loading…</p> : one.error ? <p className="error" role="alert">{one.error}</p> : eq && <p><b>{eq.workstation ? `PC ${eq.workstation}` : eq.name}</b> · {eq.assetTag} <StatusBadge status={eq.status} /></p>}</div>
               <button type="button" className="btn secondary sm" onClick={() => setPicking(true)}>Change equipment</button></div>
           ) : (
-            <div className="form-grid"><Field label="Room" required><select value={pickRoom} onChange={e => { setPickRoom(e.target.value); choose(''); }}>{R.rooms.map(r => <option key={r.room}>{r.room}</option>)}</select></Field>
-              <Field label="Equipment" required error={errs.equipmentId}><select value={eqId} onChange={e => choose(e.target.value)} disabled={!list.data}><option value="">{list.loading ? 'Loading equipment…' : 'Select equipment'}</option>{list.data?.map(x => <option key={x._id} value={x._id}>{x.workstation ? `PC ${x.workstation}` : x.name} ({x.assetTag}){x.status !== 'Working' ? ` - ${x.status}` : ''}</option>)}</select></Field></div>)}
+            <div className="form-grid">
+              <Field label="Floor" required><Select value={pickFloor} onChange={e => { setPickFloor(Number(e.target.value)); choose(''); }}>{floors.map(f => <option key={f} value={f}>Floor {f}</option>)}</Select></Field>
+              <Field label="Room" required><Select value={pickRoom} onChange={e => { setPickRoom(e.target.value); choose(''); }}>{floorRooms.map(r => <option key={r.room} value={r.room}>{r.room}</option>)}</Select></Field>
+              <Field label="Equipment" required error={errs.equipmentId}><Select aria-invalid={!!errs.equipmentId} value={eqId} onChange={e => choose(e.target.value)} disabled={!list.data}><option value="">{list.loading ? 'Loading equipment…' : 'Select equipment'}</option>{list.data?.map(x => <option key={x._id} value={x._id}>{x.workstation ? `PC ${x.workstation}` : x.name} ({x.assetTag}){x.status !== 'Working' ? ` - ${x.status}` : ''}</option>)}</Select></Field>
+            </div>)}
         </div>
-        <Field label="Issue category" required error={errs.issueCategory}><select value={f.issueCategory} onChange={set('issueCategory')}><option value="">Select category</option>{ISSUE_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></Field>
-        <Field label="Specific symptom" required error={errs.issueType}><select value={f.issueType} onChange={set('issueType')} disabled={!eq || eq._id !== eqId}><option value="">{eq ? 'Select symptom' : 'Select equipment first'}</option>{eq && symptoms.map(c => <option key={c}>{c}</option>)}</select></Field>
-        <Field label="Urgency" required><select value={f.urgency} onChange={set('urgency')}>{URGENCY.map(c => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="Issue category" required error={errs.issueCategory}><Select aria-invalid={!!errs.issueCategory} value={f.issueCategory} onChange={set('issueCategory')}><option value="">Select category</option>{ISSUE_CATEGORIES.map(c => <option key={c}>{c}</option>)}</Select></Field>
+        <Field label="Specific symptom" required error={errs.issueType}><Select aria-invalid={!!errs.issueType} value={f.issueType} onChange={set('issueType')} disabled={!eq || eq._id !== eqId}><option value="">{eq ? 'Select symptom' : 'Select equipment first'}</option>{eq && symptoms.map(c => <option key={c}>{c}</option>)}</Select></Field>
+        <Field label="Urgency" required><Select value={f.urgency} onChange={set('urgency')}>{URGENCY.map(c => <option key={c}>{c}</option>)}</Select></Field>
         <div className="muted small field-note">Fields marked * are required.</div>
-        <Field label="Description" required error={errs.description} className="full" hint={`${f.description.length}/1000`}><textarea rows="4" maxLength="1000" value={f.description} onChange={set('description')} /></Field>
-        <Field label="Photo (optional, up to 5 MB)" error={errs.photo} className="full">
-          {!file && <input type="file" accept="image/*" onChange={pickFile} />}
-          {file && <div className="preview"><img src={preview} alt="Selected attachment preview" /><button type="button" className="btn secondary sm" onClick={() => setFile(null)}>Remove photo</button></div>}
-        </Field>
+        <Field label="Description" required error={errs.description} className="full" hint={`${f.description.length}/1000`}><textarea rows="4" maxLength="1000" aria-invalid={!!errs.description} value={f.description} onChange={set('description')} /></Field>
+        <div className="field full"><span>Photo (optional, up to 5 MB)</span>
+          <div className={'attach' + (file ? ' has-file' : '')}>
+            <input ref={fileInput} type="file" accept="image/*" onChange={pickFile} />
+            {file ? <img className="attach-thumb" src={preview} alt="Selected attachment preview" /> : <span className="attach-icon" aria-hidden="true"><Icon name="image" size={20} /></span>}
+            <div className="attach-info"><b>{file ? file.name : 'No photo attached'}</b><small className="muted">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB · ${(file.type || 'image').replace('image/', '').toUpperCase()}` : 'PNG, JPG or WebP · up to 5 MB'}</small></div>
+            {file ? <button type="button" className="btn secondary sm" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ''; }}>Remove</button>
+              : <button type="button" className="btn secondary sm" onClick={() => fileInput.current?.click()}>Choose photo</button>}
+          </div>
+          {errs.photo && <small className="error" role="alert">{errs.photo}</small>}
+        </div>
         {fail && <p className="error full" role="alert">Could not submit: {fail}. Your entries are kept; please try again.</p>}
       </form>
     </Modal>

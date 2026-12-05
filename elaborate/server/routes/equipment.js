@@ -29,10 +29,10 @@ router.get('/:id/details', checkId, auth(), async (req, res, next) => {
   try {
     const eq = await Equipment.findById(req.params.id);
     if (!eq) return bad(res, 'Equipment not found', 404);
-    const staff = STAFF.includes(req.user.role), rf = { equipmentId: eq._id };
-    if (!staff) rf.reporterId = req.user._id;
+    // Every signed-in user can read every report about a unit (the Reports page lists them all); repair history is staff only
+    const staff = STAFF.includes(req.user.role);
     const [reports, maintenance, inspections] = await Promise.all([
-      Report.find(rf).sort('-reportDate').limit(50).populate('reporterId', 'fullName').populate('assignedTo', 'fullName'),
+      Report.find({ equipmentId: eq._id }).sort('-reportDate').limit(50).populate('reporterId', 'fullName').populate('assignedTo', 'fullName'),
       staff ? Maintenance.find({ equipmentId: eq._id }).sort('-createdAt').limit(50).populate('technicianId', 'fullName').populate('reportId', 'refNo') : [],
       staff ? Inspection.find({ equipmentId: eq._id }).sort('-createdAt').limit(50).populate('inspectorId', 'fullName').populate('reportId', 'refNo') : []
     ]);
@@ -47,7 +47,8 @@ router.put('/:id', checkId, auth(['admin']), async (req, res, next) => {
     const eq = await Equipment.findById(req.params.id);
     if (!eq) return bad(res, 'Equipment not found', 404);
     const b = pick(req.body);
-    if (['room', 'workstation'].some(k => b[k] !== undefined)) Object.assign(b, await resolveWorkstation(b, eq));
+    // Category matters too: turning a shared item into a Desktop PC (or the reverse) has to pass the same placement rules
+    if (['room', 'workstation', 'type'].some(k => b[k] !== undefined)) Object.assign(b, await resolveWorkstation(b, eq));
     if (b.status && b.status !== eq.status) {
       const n = await Report.countDocuments({ equipmentId: eq._id, status: { $in: ACTIVE } });
       if (b.status === 'Working' && n) return bad(res, `Cannot set Working: ${n} unresolved report(s) exist. Resolve them first.`, 409);

@@ -1,5 +1,5 @@
 const Equipment = require('../models/Equipment'), Report = require('../models/Report');
-const { ACTIVE, STAFF, INSPECTION_DAYS } = require('../config/constants');
+const { ACTIVE, INSPECTION_DAYS } = require('../config/constants');
 const rx = s => new RegExp(String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 const isId = v => /^[a-f\d]{24}$/i.test(String(v || ''));
 const cutoff = () => new Date(Date.now() - INSPECTION_DAYS * 864e5);
@@ -39,9 +39,9 @@ function equipmentQuery(q = {}) {
   return f;
 }
 
+// Every signed-in user may read every report (the Reports page lists them all); only staff may change them (see routes/reports.js)
 async function reportQuery(q = {}, user) {
   const f = {};
-  if (!STAFF.includes(user.role)) f.reporterId = user._id; // students only see their own
   if (q.mine === '1') f.assignedTo = user._id;
   if (q.active === '1') f.status = { $in: ACTIVE }; else if (q.status) f.status = q.status;
   if (q.urgency) f.urgency = q.urgency;

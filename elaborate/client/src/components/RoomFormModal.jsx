@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, PLACE_ITEMS, ZONES } from '../api';
 import { Field, Modal, useBump, useToast } from '../ui.jsx';
+import Select from './Select.jsx';
 
 // Create or edit one laboratory: its name / floor and where the air conditioner, projector and the 4 electric fans are placed.
 // Every room has 35 PCs in 5 rows of 7, so there is no grid to configure.
@@ -27,13 +28,13 @@ export default function RoomFormModal({ layout, onClose }) {
   return (
     <Modal title={edit ? `Edit room ${layout.room}` : 'Add room'} size="lg" busy={busy} onClose={onClose}
       footer={<><button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="btn" form="room-form" disabled={busy}>{busy ? 'Saving…' : edit ? 'Save room' : 'Create room'}</button></>}>
-      <form id="room-form" onSubmit={save} className="form-grid" noValidate>
+      <form id="room-form" onSubmit={save} className="form-grid" noValidate autoComplete="off">
         <Field label="Room name" required error={errs.room} hint="Use CCL + floor + two digits, e.g. CCL102 (floor 1, room 02)."><input value={f.room} onChange={e => setF({ ...f, room: e.target.value })} disabled={edit} /></Field>
         <Field label="Floor" hint={ccl ? 'Set automatically from the room name.' : 'Only needed for rooms that do not follow the CCL naming.'}><input type="number" min="0" max="9" value={ccl ? f.room.trim()[3] : f.floor} onChange={e => setF({ ...f, floor: e.target.value })} disabled={ccl} /></Field>
         <p className="muted small full">Every room has 35 PCs: row 1 along the left wall, rows 2 and 3 in the middle, row 4 along the right wall and row 5 at the back.</p>
         <fieldset className="full"><legend>Where things are placed</legend>
-          <p className="muted small">Put the air conditioner, projector and each electric fan in a corner or against a wall. “Default” keeps the standard spot. The Lab Map updates as soon as you save.</p>
-          <div className="form-grid">{PLACE_ITEMS.map(([k, label, def]) => <Field key={k} label={label}><select value={zones[k] || ''} onChange={e => setZones({ ...zones, [k]: e.target.value })}><option value="">Default ({def})</option>{ZONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>)}</div>
+          <p className="muted small">Put the two air conditioners, the projector and each electric fan in a corner or against a wall. “Default” keeps the standard spot (the two air conditioners hang on the left wall, facing the two doors). The Lab Map updates as soon as you save.</p>
+          <div className="form-grid">{PLACE_ITEMS.map(([k, label, def]) => <Field key={k} label={label}><Select value={zones[k] || ''} onChange={e => setZones({ ...zones, [k]: e.target.value })}><option value="">Default ({def})</option>{ZONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>)}</div>
         </fieldset>
         <label className="check full"><input type="checkbox" checked={pcs} onChange={e => setPcs(e.target.checked)} /> Also create PC 1 to PC 35 records now (optional: PCs are normally entered by hand on the Lab Map). Existing records are never changed.</label>
         {err && <p className="error full" role="alert">{err}</p>}

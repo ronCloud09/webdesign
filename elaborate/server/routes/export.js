@@ -5,7 +5,8 @@ const { equipmentQuery, reportQuery, populateReport, isId, hasScope, scopedEquip
 // Room / floor filter for exports that are keyed by equipmentId
 const scopeIds = async q => (hasScope(q) ? { equipmentId: isId(q.equipmentId) ? q.equipmentId : { $in: await scopedEquipmentIds(q) } } : {});
 const LIMIT = 10000;
-const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+// Quoted CSV cell. A leading =, +, - or @ is prefixed with an apostrophe so spreadsheet apps cannot run user text as a formula.
+const cell = v => { const s = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 const dt = d => (d ? new Date(d).toLocaleString('sv-SE', { timeZone: 'Asia/Manila' }).slice(0, 16) : '');
 const toCsv = (head, rows) => '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
 const dateRange = (q, key = 'createdAt') => (q.from || q.to ? { [key]: { ...(q.from && { $gte: new Date(q.from) }), ...(q.to && { $lte: new Date(new Date(q.to).getTime() + 864e5 - 1) }) } } : {});

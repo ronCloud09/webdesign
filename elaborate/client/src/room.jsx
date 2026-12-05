@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useApi } from './ui.jsx';
 import { floorLabel } from './api';
 
-// The selected floor / room is shared by Lab Map, Equipment, Reports and the dashboard and remembered between visits.
+// The selected floor / room is shared by Lab Map, Equipment, Reports and the Admin equipment list, and remembered between visits.
+// (The dashboard stays system-wide; its figures are never scoped to a room.)
 // floor === null and room === '' means "all laboratories".
 const RoomCtx = createContext(null);
 export const useRoom = () => useContext(RoomCtx);
@@ -10,7 +11,8 @@ const KEY = 'lab.scope';
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return { floor: s.floor ?? null, room: s.room || '', lastRoom: s.lastRoom || '' }; } catch { /* ignore */ } return { floor: null, room: '', lastRoom: '' }; };
 
 export function RoomProvider({ children }) {
-  const [st, setSt] = useState(load), sum = useApi('/layout/rooms/summary'), rooms = useMemo(() => (sum.data || []).filter(r => r.floor > 0), [sum.data]);   // legacy un-numbered rooms are not offered
+  // Only the numbered CCL laboratories are offered: leftovers such as "CL101" or "Computer Lab 1" are not rooms of the building
+  const [st, setSt] = useState(load), sum = useApi('/layout/rooms/summary'), rooms = useMemo(() => (sum.data || []).filter(r => r.floor > 0 && /^CCL\d{3}$/i.test(String(r.room || '').trim())), [sum.data]);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* ignore */ } }, [st]);
   // Forget a remembered room that no longer exists
   useEffect(() => { if (!sum.data) return; setSt(s => ({ floor: s.floor === 0 || (s.floor !== null && !rooms.some(r => r.floor === s.floor)) ? null : s.floor, room: rooms.some(r => r.room === s.room) ? s.room : '', lastRoom: rooms.some(r => r.room === s.lastRoom) ? s.lastRoom : '' })); }, [sum.data]);
@@ -53,7 +55,7 @@ export function RoomSelector({ allowAll = false, room: roomProp }) {
         <div className="chips" role="group" aria-labelledby="rm-label">
           {allowAll && <button className="chip" aria-pressed={!selected} onClick={() => R.setFloor(floor)}><b>All rooms</b></button>}
           {onFloor.map(r => <button key={r.room} className="chip" aria-pressed={selected === r.room} onClick={() => R.setRoom(r.room)} title={`${r.room}: ${attentionText(r.attention)}`}>
-            <b>{r.room}</b>{r.attention > 0 ? <span className="chip-flag">{r.attention}<span className="sr"> {attentionText(r.attention)}</span></span> : <span className="sr"> {attentionText(0)}</span>}</button>)}
+            <b>{r.room}</b>{r.attention > 0 && <span className="chip-dot" aria-hidden="true">{r.attention}</span>}<span className="sr"> {attentionText(r.attention)}</span></button>)}
         </div>
       </div>}
     </div>

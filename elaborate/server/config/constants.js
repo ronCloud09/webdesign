@@ -30,12 +30,12 @@ const roomName = (floor, n) => `CCL${floor}${pad(n)}`;               // CCL + fl
 const parseRoom = name => { const m = /^CCL(\d)(\d{2})$/i.exec(String(name || '').trim()); return m ? { floor: Number(m[1]), number: Number(m[2]) } : null; };
 const ROOM_NAMES = FLOORS.flatMap(f => Array.from({ length: ROOMS_PER_FLOOR }, (_, i) => roomName(f, i + 1)));
 const pcTag = (room, n) => `${room}-PC${pad(n)}`;                      // unique internal asset tag, e.g. CCL102-PC01
-// Shared equipment created for every room: [category, tag prefix, name, brand, model]
-// Shared equipment created for every room: [category, tag prefix, name, brand, model]. Printers, routers, switches and UPS are not per-room:
+// Shared equipment created for every room: [category, tag prefix, how many, name, brand, model]. Printers, routers, switches and UPS are not per-room:
 // the main server, switches and UPS of all laboratories are located in CCL303. The 4 electric fans are created separately (see below).
-const SHARED_DEFAULTS = [['Projector', 'PRJ', 'Projector', 'Epson', 'EB-X06'], ['Air Conditioner', 'AC', 'Air Conditioner', 'Carrier', 'Split 2HP']];
+// Every room has TWO air conditioners, both on the left wall facing the two doors (<room>-AC01 and <room>-AC02).
+const SHARED_DEFAULTS = [['Projector', 'PRJ', 1, 'Projector', 'Epson', 'EB-X06'], ['Air Conditioner', 'AC', 2, 'Air Conditioner', 'Carrier', 'Split 2HP']];
 // Every room has 4 electric fans (CCL102-FAN01 .. FAN04)
 const FANS_PER_ROOM = 4, fanTag = (room, n) => `${room}-FAN${pad(n)}`;
 // Where a fixture (air conditioner, projector, each electric fan) is drawn on the floor plan. 'front' / 'utility' / 'wall' are legacy values kept valid.
-const SHARED_ZONES = ['front-left', 'front-right', 'back-left', 'back-right', 'left-wall', 'right-wall', 'front-wall', 'back-wall', 'front', 'utility', 'wall'];
+const SHARED_ZONES = ['front-left', 'front-right', 'back-left', 'back-right', 'left-wall', 'left-wall-front', 'left-wall-back', 'right-wall', 'front-wall', 'back-wall', 'front', 'utility', 'wall'];
 module.exports = { pad, FLOORS, ROOMS_PER_FLOOR, PCS_PER_ROOM, FANS_PER_ROOM, fanTag, DEFAULT_ROWS, DEFAULT_COLS, roomName, parseRoom, ROOM_NAMES, pcTag, SHARED_DEFAULTS, SHARED_ZONES, CATEGORIES, STATUSES, REPORT_STATUSES, ACTIVE, ISSUE_CATEGORIES, URGENCY, STAFF, INSPECTION_DAYS, CHECKLISTS };
