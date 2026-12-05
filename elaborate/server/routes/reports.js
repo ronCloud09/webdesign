@@ -5,9 +5,11 @@ const { auth } = require('../middleware/auth');
 const { STAFF, REPORT_STATUSES } = require('../config/constants');
 const { paging, pageResult, reportQuery, populateReport, isId } = require('../services/queries');
 const { createReport, syncStatus, fail } = require('../services/reports');
+const UPLOAD_DIR = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
+try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
 const upload = multer({
   storage: multer.diskStorage({
-    destination: path.join(__dirname, '..', 'uploads'),
+    destination: UPLOAD_DIR,
     filename: (req, f, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1e6) + path.extname(f.originalname).toLowerCase())
   }),
   limits: { fileSize: 5 * 1024 * 1024 },
