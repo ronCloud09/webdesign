@@ -1,6 +1,15 @@
+<<<<<<< HEAD
 node_modules
 .env
 server/uploads/*
 !server/uploads/.gitkeep
 client/dist
 .vercel
+=======
+node_modules/
+.env
+.env.local
+dist/
+build/
+.vercel/
+>>>>>>> 0fdc4083a42ab8c83389b25b37d1934516cd9c42
